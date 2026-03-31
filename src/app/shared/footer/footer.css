@@ -1,0 +1,20 @@
+.site-footer {
+  width: min(1040px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 12px 0 36px;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: #5f7082;
+  font-size: 0.95rem;
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+@media (max-width: 700px) {
+  .site-footer {
+    flex-direction: column;
+  }
+}

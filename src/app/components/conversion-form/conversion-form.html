@@ -1,0 +1,93 @@
+<section class="converter-grid">
+  <mat-card class="converter-card">
+    <mat-card-header>
+      <div mat-card-avatar class="icon-badge">FF</div>
+      <mat-card-title>Smart File Converter</mat-card-title>
+      <mat-card-subtitle>Choose a supported source file and convert it in one step.</mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      <input
+        type="file"
+        #fileInput
+        hidden
+        accept=".pdf,.docx,.jpg,.jpeg,.png"
+        (change)="onFileSelected($event)"
+      />
+
+      <button mat-flat-button class="upload-button" (click)="fileInput.click()">
+        Select File
+      </button>
+
+      <div class="selected-file" *ngIf="selectedFile">
+        <p class="label">Selected file</p>
+        <strong>{{ selectedFile.name }}</strong>
+      </div>
+
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Output format</mat-label>
+        <mat-select [(ngModel)]="selectedFormat" name="selectedFormat" [disabled]="!selectedFile">
+          <mat-option *ngFor="let format of availableOutputFormats" [value]="format">
+            {{ format }}
+          </mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <p class="helper-text" *ngIf="selectedFile && availableOutputFormats.length === 0">
+        No conversions are configured for this file type yet.
+      </p>
+
+      <p class="error-text" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+      <div class="button-row">
+        <button
+          mat-flat-button
+          class="convert-button"
+          (click)="convertFile()"
+          [disabled]="!selectedFile || !selectedFormat || isLoading"
+        >
+          {{ isLoading ? 'Converting...' : 'Convert File' }}
+        </button>
+
+        <button mat-stroked-button (click)="downloadFile()" [disabled]="!downloadUrl">
+          Download Result
+        </button>
+      </div>
+
+      <div class="download-ready" *ngIf="downloadUrl">
+        <p class="download-title">Your converted file is ready.</p>
+        <a
+          class="download-link"
+          [href]="downloadUrl"
+          [attr.download]="getBaseFileName() + '.' + selectedFormat.toLowerCase()"
+        >
+          Click here to download {{ getBaseFileName() }}.{{ selectedFormat.toLowerCase() }}
+        </a>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <mat-card class="info-card">
+    <mat-card-content>
+      <h2>Supported conversion paths</h2>
+      <ul class="support-list">
+        <li>DOCX to PDF</li>
+        <li>PDF to PNG or JPG</li>
+        <li>PNG to JPG or PDF</li>
+        <li>JPG to PNG or PDF</li>
+      </ul>
+
+      <div class="status-block" *ngIf="isLoading">
+        <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+        <p>Processing your file now...</p>
+      </div>
+
+      <div class="history-block" *ngIf="conversionHistory.length > 0">
+        <h3>Recent activity</h3>
+        <p *ngFor="let item of conversionHistory">
+          {{ item.fileName }} to {{ item.targetFormat }} | {{ item.status }}
+        </p>
+      </div>
+    </mat-card-content>
+  </mat-card>
+</section>
