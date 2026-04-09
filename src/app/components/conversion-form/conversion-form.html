@@ -22,6 +22,9 @@
       <div class="selected-file" *ngIf="selectedFile">
         <p class="label">Selected file</p>
         <strong>{{ selectedFile.name }}</strong>
+        <p class="upload-status" *ngIf="uploadedFileKey">
+          Uploaded to storage as {{ uploadedFileKey }}
+        </p>
       </div>
 
       <mat-form-field appearance="outline" class="full-width">
@@ -46,7 +49,7 @@
           (click)="convertFile()"
           [disabled]="!selectedFile || !selectedFormat || isLoading"
         >
-          {{ isLoading ? 'Converting...' : 'Convert File' }}
+          {{ isLoading ? 'Uploading & Converting...' : 'Convert File' }}
         </button>
 
         <button mat-stroked-button (click)="downloadFile()" [disabled]="!downloadUrl">

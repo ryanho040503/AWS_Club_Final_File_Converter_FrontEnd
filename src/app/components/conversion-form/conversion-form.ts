@@ -6,6 +6,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { FileConverterService } from '../../services/file-converter-service';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ConvertFile } from '../../interfaces/convert-file';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-conversion-form',
@@ -18,10 +19,13 @@ export class ConversionForm {
   conversionData: ConvertFile | null = null;
   conversionHistory: ConvertFile[] = [];
 
+  MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 MB
+
   selectedFile: File | null = null;
   selectedFormat = '';
   isLoading = false;
   downloadUrl: string | null = null;
+  uploadedFileKey: string | null = null;
   errorMessage = '';
 
   readonly supportedFormats = ['PDF', 'DOCX', 'JPG', 'PNG'];
@@ -62,14 +66,26 @@ export class ConversionForm {
         this.selectedFile = null;
         this.selectedFormat = '';
         this.downloadUrl = null;
+        this.uploadedFileKey = null;
         this.errorMessage = 'This app currently supports PDF, DOCX, JPG, and PNG files only.';
         this.snackBar.open(this.errorMessage, 'Close', { duration: 3500 });
+        return;
+      }
+
+      if (candidateFile.size > this.MAX_FILE_SIZE) {
+        this.selectedFile = null;
+        this.selectedFormat = '';
+        this.downloadUrl = null;
+        this.uploadedFileKey = null;
+        this.errorMessage = 'File must be 50MB or smaller';
+        this.snackBar.open(this.errorMessage, 'Close', { duration: 3500});
         return;
       }
 
       this.selectedFile = candidateFile;
       this.selectedFormat = '';
       this.downloadUrl = null;
+      this.uploadedFileKey = null;
       this.errorMessage = '';
     }
   }
@@ -94,6 +110,19 @@ export class ConversionForm {
     };
 
     try {
+      const uploadResponse = await firstValueFrom(
+        this.fileConvertedService.requestUploadUrl(
+          this.selectedFile.name,
+          this.selectedFile.type || 'application/octet-stream',
+        ),
+      );
+
+      await this.fileConvertedService.uploadFileToS3(
+        uploadResponse.uploadUrl,
+        this.selectedFile,
+      );
+
+      this.uploadedFileKey = uploadResponse.key;
       const fileContents = await this.readFileAsBase64(this.selectedFile);
 
       this.fileConvertedService
@@ -133,7 +162,7 @@ export class ConversionForm {
         }
       });
     } catch (error) {
-      this.errorMessage = 'Unable to read the selected file.';
+      this.errorMessage = this.getUnexpectedErrorMessage(error);
       this.snackBar.open(this.errorMessage, 'Close', { duration: 3000 });
       this.isLoading = false;
     }
@@ -207,6 +236,14 @@ export class ConversionForm {
     }
 
     return error.message || 'File conversion failed.';
+  }
+
+  private getUnexpectedErrorMessage(error: unknown): string {
+    if (error instanceof Error && error.message.trim()) {
+      return error.message;
+    }
+
+    return 'Unable to upload or read the selected file.';
   }
 
   private removeFileExtension(fileName: string): string {

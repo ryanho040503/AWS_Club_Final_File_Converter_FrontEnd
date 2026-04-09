@@ -52,6 +52,13 @@
   color: #607080;
 }
 
+.upload-status {
+  margin: 10px 0 0;
+  color: #0f5f53;
+  font-size: 0.92rem;
+  word-break: break-word;
+}
+
 .helper-text,
 .error-text {
   margin-top: 12px;
